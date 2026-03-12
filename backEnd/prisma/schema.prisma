@@ -1,0 +1,96 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                  Int                       @id @default(autoincrement())
+  userName            String                    @db.VarChar(50)
+  email               String                    @unique @db.VarChar(100)
+  phone               String?                   @db.VarChar(20)
+  passwordHash        String                    @db.VarChar(255)
+  avatarUrl           String?                   @db.VarChar(255)
+  location            String?                   @db.VarChar(100)
+  userSignal          String?                   @db.VarChar(255)
+  status              Int                       @default(0)
+  activities          Activity[]                @relation("UserActivities")
+  registrations       ActivityRegistration[]
+  comments            ActivityComment[]
+  notificationSetting UserNotificationSetting?
+  createdAt           DateTime                  @default(now())
+  updatedAt           DateTime                  @updatedAt
+
+  @@index([location])
+}
+
+model Activity {
+  id                  Int                      @id @default(autoincrement())
+  creator             User                     @relation("UserActivities", fields: [creatorId], references: [id])
+  creatorId           Int
+  title               String                   @db.VarChar(100)
+  description         String                   @db.Text
+  type                String                   @db.VarChar(50)
+  coverImageUrl       String?                  @db.VarChar(255)
+  city                String                   @db.VarChar(100)
+  address             String                   @db.VarChar(255)
+  isOnline            Boolean                  @default(false)
+  startTime           DateTime
+  endTime             DateTime?
+  limitParticipants   Boolean                  @default(false)
+  maxParticipants     Int?
+  isFree              Boolean                  @default(true)
+  price               Decimal?                 @db.Decimal(10, 2)
+  status              Int                      @default(1)
+  currentParticipants Int                      @default(0)
+  registrations       ActivityRegistration[]
+  comments            ActivityComment[]
+  createdAt           DateTime                 @default(now())
+  updatedAt           DateTime                 @updatedAt
+
+  @@index([city, startTime])
+  @@index([type])
+  @@index([status])
+}
+
+model ActivityRegistration {
+  id         Int      @id @default(autoincrement())
+  activity   Activity @relation(fields: [activityId], references: [id])
+  activityId Int
+  user       User     @relation(fields: [userId], references: [id])
+  userId     Int
+  status     Int      @default(0)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@unique([activityId, userId])
+  @@index([activityId])
+  @@index([userId])
+}
+
+model ActivityComment {
+  id         Int      @id @default(autoincrement())
+  activity   Activity @relation(fields: [activityId], references: [id])
+  activityId Int
+  user       User     @relation(fields: [userId], references: [id])
+  userId     Int
+  content    String   @db.Text
+  createdAt  DateTime @default(now())
+
+  @@index([activityId, createdAt])
+}
+
+model UserNotificationSetting {
+  id                        Int   @id @default(autoincrement())
+  user                      User  @relation(fields: [userId], references: [id])
+  userId                    Int   @unique
+  activityReminder          Boolean @default(true)
+  newActivityRecommendation Boolean @default(true)
+  commentReply              Boolean @default(true)
+  createdAt                 DateTime @default(now())
+  updatedAt                 DateTime @updatedAt
+}
+
